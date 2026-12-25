@@ -1,0 +1,84 @@
+mod config;
+mod gguf;
+mod prefix_cache;
+
+use config::GlimmerConfig;
+use std::env;
+use std::path::Path;
+
+fn print_budget(args: &[String]) {
+    let mut vram_gb: f64 = 16.0;
+    let mut ctx: usize = 131_072;
+    let mut kv_bits: usize = 4;
+    let mut slots: usize = 2;
+
+    let mut i = 0;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--vram-gb" if i + 1 < args.len() => {
+                vram_gb = args[i + 1].parse().expect("invalid --vram-gb");
+                i += 2;
+            }
+            "--ctx" if i + 1 < args.len() => {
+                ctx = args[i + 1].parse().expect("invalid --ctx");
+                i += 2;
+            }
+            "--kv-bits" if i + 1 < args.len() => {
+                kv_bits = args[i + 1].parse().expect("invalid --kv-bits");
+                i += 2;
+            }
+            "--slots" if i + 1 < args.len() => {
+                slots = args[i + 1].parse().expect("invalid --slots");
+                i += 2;
+            }
+            other => panic!("unknown flag: {other}"),
+        }
+    }
+
+    let cfg = GlimmerConfig::v1_5_30b();
+    let kv_gib = cfg.total_kv_bytes(ctx, kv_bits, slots) / (1024.0 * 1024.0 * 1024.0);
+    let drafter_gib = 1.9;
+    let runtime_gib = 0.6;
+    let max_weights_gib = vram_gb - kv_gib - drafter_gib - runtime_gib;
+
+    println!("Muse-Glimmer-1.5-30B KV budget ({vram_gb:.1} GiB VRAM, ctx={ctx}, kv={kv_bits}-bit, slots={slots})");
+    println!("  Global layers:   {} (sliding: {} x {} tok)", cfg.global_layers, cfg.sliding_layers, cfg.sliding_window);
+    println!("  KV cache total:  {kv_gib:.2} GiB");
+    println!("  DFlash2 drafter: {drafter_gib:.2} GiB");
+    println!("  Runtime margin:  {runtime_gib:.2} GiB");
+    println!("  Weight headroom: {max_weights_gib:.2} GiB (vision kept in host RAM)");
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    match args.get(1).map(String::as_str) {
+        Some("budget") => print_budget(&args[2..]),
+        Some("inspect") if args.len() >= 3 => {
+            let path = Path::new(&args[2]);
+            match gguf::inspect_gguf(path) {
+                Ok(h) => {
+                    println!(
+                        "GGUF v{}: {} tensors, {} metadata KVs, {:.2} GiB",
+                        h.version,
+                        h.tensor_count,
+                        h.metadata_kv_count,
+                        h.file_bytes as f64 / (1024.0 * 1024.0 * 1024.0)
+                    );
+                }
+                Err(e) => {
+                    eprintln!("error inspecting {}: {e}", path.display());
+                    std::process::exit(1);
+                }
+            }
+        }
+        Some("version") => {
+            println!("glimmer-rdna4 {}", env!("CARGO_PKG_VERSION"));
+        }
+        _ => {
+            println!("Usage:");
+            println!("  glimmer-rdna4 budget [--vram-gb 16] [--ctx 131072] [--kv-bits 4] [--slots 2]");
+            println!("  glimmer-rdna4 inspect <model.gguf>");
+            println!("  glimmer-rdna4 version");
+        }
+    }
+}

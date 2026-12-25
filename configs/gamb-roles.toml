@@ -1,0 +1,17 @@
+# Drop-in role routing snippet for gamb (~/.config/gamb/config.toml or project config)
+# Point at your RX 9070 XT server over the direct Ethernet link (192.168.77.36)
+# or localhost when running gamb directly on the server.
+
+[runtime.roles.main]
+base_url = "http://192.168.77.36:8096/v1"
+model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
+# Swap to "Muse-Glimmer-1.5-30B-EXL3-3.0bpw" when running MODEL=glimmer (256k/320k).
+# Default reasoning_effort = "low" for fast tool-calling loops (~151 tok/s solo).
+
+[runtime.roles.fast]
+base_url = "http://192.168.77.36:8096/v1"
+model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
+
+[runtime.roles.coder]
+base_url = "http://192.168.77.36:8096/v1"
+model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
