@@ -1,8 +1,7 @@
 mod config;
-mod gguf;
-mod prefix_cache;
 
 use config::GlimmerConfig;
+use modgrad_device::kfd::gguf::inspect_header;
 use std::env;
 use std::path::Path;
 
@@ -55,7 +54,7 @@ fn main() {
         Some("budget") => print_budget(&args[2..]),
         Some("inspect") if args.len() >= 3 => {
             let path = Path::new(&args[2]);
-            match gguf::inspect_gguf(path) {
+            match inspect_header(path) {
                 Ok(h) => {
                     println!(
                         "GGUF v{}: {} tensors, {} metadata KVs, {:.2} GiB",
@@ -80,5 +79,23 @@ fn main() {
             println!("  glimmer-rdna4 inspect <model.gguf>");
             println!("  glimmer-rdna4 version");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use modgrad_transformer::kv_cache::PrefixCache;
+
+    #[test]
+    fn modgrad_prefix_cache_and_glimmer_budget_work() {
+        let cfg = GlimmerConfig::v1_5_30b();
+        let kv_gib = cfg.total_kv_bytes(131_072, 4, 2) / (1024.0 * 1024.0 * 1024.0);
+        assert!(kv_gib > 0.4 && kv_gib < 0.5, "unexpected kv_gib={kv_gib}");
+
+        let mut cache = PrefixCache::with_slots(2);
+        cache.update_slot(0, vec![10, 20, 30]);
+        cache.update_slot(1, vec![10, 20, 30, 40, 50]);
+        assert_eq!(cache.best_match(&[10, 20, 30, 40, 99]), (1, 4));
     }
 }

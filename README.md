@@ -9,7 +9,7 @@ Combines three references:
 
 ## Status (honest)
 - `scripts/download-models.sh`, `scripts/run-fast.sh`, `scripts/bench.sh`, and `configs/gamb-roles.toml`: ready to use on your server (all scripts syntax-checked, zero-Python).
-- Native Rust + HIP engine (`src/`, `kernels/glimmer_rdna4.hip`): clean **skeleton** for inspecting GGUF metadata, computing exact 52-layer KV budgets, matching warm prompt prefixes, and compiling wave32 `gfx1201` HIP kernels once `hipcc` is present. **Not yet compiled or benchmarked on RX 9070 XT hardware.**
+- Thin CLI (`src/main.rs`, `src/config.rs`): holds only Muse-Glimmer-1.5-30B constants/recipes and consumes **`modgrad`** directly for the reusable engine primitives (`modgrad_device::kfd::gguf::inspect_header`, `modgrad_transformer::kv_cache::{HybridKvBudget, PrefixCache}`, and `modgrad-device/kernels/rms_norm_f16.hip` with `gfx1201` wave32 support).
 
 ## Verified RX 9070 XT (16 GB) reference numbers
 From `parth-thakre/exl3-rdna4-recipes` (`docs/glimmer.md`, December 24, 2026 weights, DFlash2 + vision in RAM + 2 slots, Q4 KV):
@@ -51,9 +51,9 @@ From `parth-thakre/exl3-rdna4-recipes` (`docs/glimmer.md`, December 24, 2026 wei
    ```
 5. Point `gamb` at the server using `configs/gamb-roles.toml`.
 
-## Native Rust + HIP engine skeleton
+## Thin CLI backed by `modgrad`
 ```bash
 cargo run --release -- budget --vram-gb 16 --ctx 131072 --kv-bits 4
 cargo run --release -- inspect /path/to/Muse-Glimmer-1.5-30B-IQ3_M.gguf
 ```
-`build.rs` auto-detects `hipcc` and compiles `kernels/glimmer_rdna4.hip` with `--offload-arch=gfx1201 -O3` when ROCm is installed, and skips the HIP build cleanly on non-ROCm machines.
+Reusable GGUF inspection, hybrid KV budget, prefix caching, and RDNA 4 (`gfx1201` wave32) HIP kernels live in `../modgrad/crates/{modgrad-device,modgrad-transformer}` (`ROCM_ARCH=gfx1201` selects RDNA 4 when building `modgrad-device --features rocm`).

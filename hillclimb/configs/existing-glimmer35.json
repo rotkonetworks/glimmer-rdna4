@@ -1,0 +1,9 @@
+{
+  "name": "glimmer35-bios-baseline",
+  "base_url": "http://127.0.0.1:8096",
+  "model": "Muse-Glimmer-1.5-30B-EXL3-3.5bpw",
+  "concurrency": 2,
+  "prefill_lengths": [4096, 16384],
+  "temperature": 0.6,
+  "require_ac": false
+}
