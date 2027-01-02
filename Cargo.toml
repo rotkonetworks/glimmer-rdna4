@@ -5,6 +5,10 @@ edition = "2021"
 license = "MIT"
 description = "Muse-Glimmer-1.5-30B recipe & thin appliance CLI backed by modgrad (AMD RX 9070 XT, gfx1201, ROCm)"
 
+[features]
+default = []
+hip = []
+
 [dependencies]
 modgrad-device = { path = "../modgrad/crates/modgrad-device" }
 modgrad-transformer = { path = "../modgrad/crates/modgrad-transformer" }

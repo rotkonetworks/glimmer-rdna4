@@ -1,4 +1,7 @@
+mod bench_kernels;
 mod config;
+mod hip_runtime;
+mod models;
 
 use config::GlimmerConfig;
 use modgrad_device::kfd::gguf::inspect_header;
@@ -70,6 +73,23 @@ fn main() {
                 }
             }
         }
+        Some("bench-kernels") => bench_kernels::run_bench_kernels(&args[2..]),
+        Some("models") => {
+            if let Some(id) = args.get(2) {
+                if let Err(e) = models::print_profile_detail(id) {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            } else {
+                models::print_models_table();
+            }
+        }
+        Some("serve") => {
+            if let Err(e) = models::run_serve_command(&args[2..]) {
+                eprintln!("error: {e}");
+                std::process::exit(1);
+            }
+        }
         Some("version") => {
             println!("glimmer-rdna4 {}", env!("CARGO_PKG_VERSION"));
         }
@@ -77,6 +97,9 @@ fn main() {
             println!("Usage:");
             println!("  glimmer-rdna4 budget [--vram-gb 16] [--ctx 131072] [--kv-bits 4] [--slots 2]");
             println!("  glimmer-rdna4 inspect <model.gguf>");
+            println!("  glimmer-rdna4 bench-kernels [--arch gfx1201] [--iters 200]");
+            println!("  glimmer-rdna4 models [normal|abliterated|radiance]");
+            println!("  glimmer-rdna4 serve [normal|abliterated|radiance] [coexist|dedicated] [--dry-run]");
             println!("  glimmer-rdna4 version");
         }
     }

@@ -15,3 +15,55 @@ model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
 [runtime.roles.coder]
 base_url = "http://192.168.77.36:8096/v1"
 model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
+
+# ---------------------------------------------------------------------------
+# Role presets for all 3 runnable RX 9070 XT (gfx1201) models
+# Switch the active server on port 8096 with:
+#   ./scripts/serve-model.sh [normal|abliterated|radiance] [coexist|dedicated]
+# ---------------------------------------------------------------------------
+
+# --- 1. normal (EXL3 3.5bpw cached + DFlash2; optional KFC 3.35bpw 256K) ---
+# Repo:    Honkware/Muse-Glimmer-1.5-30B-EXL3-3.5bpw
+# Opt 256K: spiritbuun/Muse-Glimmer-1.5-30B-EXL3-KFC-3.35bpw
+# Drafter: aktor-lab/Muse-Glimmer-1.5-30B-assistant-EXL3-4.0bpw-mixed
+# [runtime.roles.main]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
+#
+# [runtime.roles.fast]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
+#
+# [runtime.roles.coder]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "Muse-Glimmer-1.5-30B-EXL3-3.5bpw"
+
+# --- 2. abliterated (EXL3 SC 3.50bpw KV8, vision: false, 256K in 16,079 MiB, 0/6 refusals, 134.5-152.8 tok/s + DFlash2) ---
+# Repo:    mrv777/Muse-Glimmer-1.5-30B-Abliterated-EXL3-SC-3.50bpw-KV8
+# Drafter: aktor-lab/Muse-Glimmer-1.5-30B-assistant-EXL3-4.0bpw-mixed
+# [runtime.roles.main]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "Muse-Glimmer-1.5-30B-Abliterated-EXL3-SC-3.50bpw-KV8"
+#
+# [runtime.roles.fast]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "Muse-Glimmer-1.5-30B-Abliterated-EXL3-SC-3.50bpw-KV8"
+#
+# [runtime.roles.coder]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "Muse-Glimmer-1.5-30B-Abliterated-EXL3-SC-3.50bpw-KV8"
+
+# --- 3. radiance (muse15-iq4r-s-v4-i8head.rad, 16.61 GiB, 12.07 GiB static VRAM, 458K-624K INT8/i6r KV, 216-341 tok/s) ---
+# Repo:    dannybastos/Muse-Glimmer-1.5-30B-IQ4R-S-V4-DFlash2-Radiance
+# Runtime: Radiance v2.13.0 + radiance-2.13.0-glimmer-turbo.patch (public v2.11.0 fork if no Codeberg token)
+# [runtime.roles.main]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "muse15-iq4r-s-v4-i8head.rad"
+#
+# [runtime.roles.fast]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "muse15-iq4r-s-v4-i8head.rad"
+#
+# [runtime.roles.coder]
+# base_url = "http://192.168.77.36:8096/v1"
+# model = "muse15-iq4r-s-v4-i8head.rad"
