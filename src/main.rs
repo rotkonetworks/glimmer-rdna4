@@ -1,4 +1,5 @@
 mod bench_kernels;
+mod bench_modgrad;
 mod config;
 mod hip_runtime;
 mod models;
@@ -74,6 +75,7 @@ fn main() {
             }
         }
         Some("bench-kernels") => bench_kernels::run_bench_kernels(&args[2..]),
+        Some("bench-modgrad") => bench_modgrad::run_bench_modgrad(&args[2..]),
         Some("models") => {
             if let Some(id) = args.get(2) {
                 if let Err(e) = models::print_profile_detail(id) {
@@ -98,6 +100,7 @@ fn main() {
             println!("  glimmer-rdna4 budget [--vram-gb 16] [--ctx 131072] [--kv-bits 4] [--slots 2]");
             println!("  glimmer-rdna4 inspect <model.gguf>");
             println!("  glimmer-rdna4 bench-kernels [--arch gfx1201] [--iters 200]");
+            println!("  glimmer-rdna4 bench-modgrad [--iters 20] [--cpu-only]");
             println!("  glimmer-rdna4 models [normal|abliterated|radiance]");
             println!("  glimmer-rdna4 serve [normal|abliterated|radiance] [coexist|dedicated] [--dry-run]");
             println!("  glimmer-rdna4 version");
