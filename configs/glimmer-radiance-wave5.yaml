@@ -28,7 +28,7 @@ models:
     embedding-placement: ram
     vision-tower-placement: disk
     mm-max-patches: 4096
-    prefix-cache-mib: 1024
+    prefix-cache-mib: 4096
     prefix-resume: nearest
     reply-snapshot: on
     reasoning-effort: low
