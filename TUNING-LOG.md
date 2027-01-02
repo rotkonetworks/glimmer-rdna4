@@ -35,3 +35,21 @@
 - Launcher: `/home/alice/flare-ops/bin/run-glimmer-foreground.sh` (backup: `.exl3.bak`).
 - Config: `configs/glimmer-radiance-wave5.yaml` (`prefix-cache-mib: 4096`, `RADIANCE_IQR_PREFILL_MALL=0`).
 - CPU profile: restored to host default (`powersave` / `balance_power`).
+
+## Post-Reboot Hardware A/B Ladder + Penumbra Labs Recursive Delegate Patches
+
+| Rung | Change | `power1_cap` / `vo` / `MCLK` | Decode Median (min–max) | 842-tok Peak | Warm TTFT | Cold 6640 TTFT | `GFXCLK` / Power | Verdict |
+|---|---|---|---:|---:|---:|---:|---|---|
+| Control 0 | Post-reboot baseline (`52d1afc`) | `346 W` / `0 mV` / `1259 MHz` | 358.45 (358.10–358.90) | 378.4 | 0.125 s | 2.225 s | 2791 MHz / 347 W | baseline |
+| Rung 1 | Raise `power1_cap` to max | **`374 W`** / `0 mV` / `1259 MHz` | 361.25 (360.40–361.50) | 382.6 | 0.126 s | 2.246 s | 2861 MHz / 374 W | **KEEP** (+2.8 median) |
+| Rung 2 | Undervolt `VDDGFX_OFFSET` | `374 W` / **`-50 mV`** / `1259 MHz` | 367.35 (365.60–368.40) | 386.7 | 0.124 s | 2.216 s | 3001 MHz / 374 W | **KEEP** (+8.9 median) |
+| Rung 3 | Raise `MCLK` (`pp_od_clk_voltage`) | `374 W` / `-50 mV` / **`1385 MHz`** | 379.70 (379.40–379.80) | **403.0** | 0.121 s | 2.201 s | 2915 MHz / 373 W | **KEEP & PERSIST** (+21.25 median, 0 new dmesg errors) |
+| Rung 4 | Penumbra `radiance.patch` (all 3 files) | `374 W` / `-50 mV` / `1385 MHz` | 376.95 (376.50–379.60) | 399.5 | 0.122 s | 2.188 s | 2908 MHz / 374 W | **REJECT `r4d_gemm_iqr.hip`** (-2.75 tok/s; occupancy stayed 4–5 after removing prefetch) |
+| Rung 5 | Penumbra Isis-only (`WIN=0` + `museglimmer.cpp`) | `374 W` / `-50 mV` / `1385 MHz` | **379.85** (378.60–381.00) | 402.1 | **0.121 s** (min 0.118) | **2.189 s** | — | **KEEP** (best median, min TTFT, faster prefill, 0 new dmesg errors) |
+
+### Persisted & Remaining State
+- `/usr/local/bin/amdgpu-compute-profile.sh` updated with `power1_cap=374000000`, `vo -50`, `m 1 1385` (backup: `.pre-tune.bak`).
+- `modgrad-device` `rdna4_glimmer.hip` + `rdna4_cpu.rs` + `rdna4_hip.rs` (`uint4` vectorized loads + prefetch + `rayon` CPU):
+  - `atomman` (`gfx1102`, `--release bench_rdna4_bandwidth`): `q4k_gemv_m1` `225.4` → **`309.3 GB/s`** (**+37.2%**); `deltanet_step_52x128` `247.5` → **`409.1 GB/s`** (**+65.3%**); `lm_head_q8_topk` `66.0 GB/s` (`2.0345 ms`).
+  - `9070xt` (`gfx1201`): `rdna4_cpu` **3/3 PASS**, `rdna4_hip` **6/6 PASS** (WMMA enabled). `bench_rdna4_bandwidth` not run on `9070xt` while live `radiance-turbo` leaves `190 MB` free VRAM.
+- Optional reboot-only lever remaining: add `amd_iommu=pt` to `/proc/cmdline`.
