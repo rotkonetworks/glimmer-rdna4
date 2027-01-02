@@ -83,30 +83,36 @@ id = "radiance"
 display_name = "Muse Glimmer 1.5 30B Radiance (IQ4R-S V4 + DFlash2)"
 runtime = "radiance"
 runtime_version = "v2.13.0"
-runtime_patch = "radiance-2.13.0-glimmer-turbo.patch"
+runtime_repo = "https://git.stilldeadco.de/radiance/radiance-ro"
+runtime_patch = "Wave 1-5 (glimmer-turbo, glimmer-rotkv, wave3, wave4, wave5)"
 public_fallback_version = "v2.11.0"
 repo = "dannybastos/Muse-Glimmer-1.5-30B-IQ4R-S-V4-DFlash2-Radiance"
 model_file = "muse15-iq4r-s-v4-i8head.rad"
 file_size_gib = 16.61
 static_vram_gib = 12.07
 static_vram_mib = 12360
-context_window = "458K-624K INT8/i6r KV"
+context_window = "524K-624K INT8/i6r KV"
 tok_s_range = "216-341 tok/s"
 tree_nodes = 15
 vision = false
 modes = ["coexist", "dedicated"]
-notes = "Use public v2.11.0 fork when no Codeberg token is configured."
+notes = "Built from public git.stilldeadco.de/radiance/radiance-ro v2.13.0 (fdf733d9) + Wave 1-5 patches."
 
 [models.radiance.env]
+ROCR_VISIBLE_DEVICES = "0"
 RADIANCE_GLIMMER_SELECTOR_GTT = "1"
 GLIMMER_RAD_TREE = "1"
-GLIMMER_RAD_TREE_NODES = "15"
+GLIMMER_RAD_CHAIN = "1"
+RADIANCE_GLIMMER_FUSE_GHQ = "1"
+RADIANCE_I4R_PREFILL_FP8 = "1"
+RADIANCE_IQR_PREFILL_MALL = "0"
+RADIANCE_GLIMMER_QUEST_TOPK = "0"
 
 [models.radiance.presets.coexist]
-max_seq_len = 468992
+max_seq_len = 524288
 kv_quant = "i6r"
-gpu_memory_utilization = 0.88
-notes = "458K context tier with VRAM headroom for coexisting workloads."
+gpu_memory_utilization = 0.96
+notes = "524K i6r rotated KV + disk vision + reply-snapshot (configs/glimmer-radiance-wave5.yaml)."
 
 [models.radiance.presets.dedicated]
 max_seq_len = 638976

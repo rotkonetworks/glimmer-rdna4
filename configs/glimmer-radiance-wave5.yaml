@@ -1,0 +1,35 @@
+# Radiance v2.13.0 + Wave 1-5 recipe: Muse Glimmer 1.5 30B (524K i6r KV + disk Vision on 16 GB RX 9070 XT)
+# Quant: dannybastos/Muse-Glimmer-1.5-30B-IQ4R-S-V4-DFlash2-Radiance (muse15-iq4r-s-v4-i8head.rad)
+# Launch:
+#   RADIANCE_HOME=$HOME/rotko/radiance-2.13.0-build/radiance_home \
+#   ROCR_VISIBLE_DEVICES=0 \
+#   RADIANCE_GLIMMER_SELECTOR_GTT=1 GLIMMER_RAD_TREE=1 GLIMMER_RAD_CHAIN=1 \
+#   RADIANCE_GLIMMER_FUSE_GHQ=1 RADIANCE_I4R_PREFILL_FP8=1 RADIANCE_IQR_PREFILL_MALL=0 \
+#   RADIANCE_GLIMMER_QUEST_TOPK=0 \
+#   $HOME/.local/bin/radiance-turbo --config $HOME/rotko/glimmer-rdna4/configs/glimmer-radiance-wave5.yaml
+
+server:
+  host: 127.0.0.1
+  port: 8096
+memory:
+  gpu-headroom-mib: 96
+models:
+  glimmer-1.5-30b:
+    model: /home/alice/.cache/radiance/models/Muse-Glimmer-1.5-30B-IQ4R-S-V4-DFlash2-Radiance/muse15-iq4r-s-v4-i8head.rad
+    tp: 1
+    kv-cache-dtype: i6r
+    max-model-len: 524288
+    max-num-seqs: 3
+    num-speculative-tokens: 15
+    max-num-batched-tokens: 1024
+    embedding-placement: ram
+    vision-tower-placement: disk
+    mm-max-patches: 4096
+    prefix-cache-mib: 1024
+    prefix-resume: nearest
+    reply-snapshot: on
+    reasoning-effort: low
+    temp: 1.0
+    top-p: 0.95
+    top-k: 64
+    min-p: 0.0

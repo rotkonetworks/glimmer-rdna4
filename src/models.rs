@@ -38,9 +38,14 @@ const ABLITERATED_ENV_FLAGS: &[(&str, &str)] = &[
 ];
 
 const RADIANCE_ENV_FLAGS: &[(&str, &str)] = &[
+    ("ROCR_VISIBLE_DEVICES", "0"),
     ("RADIANCE_GLIMMER_SELECTOR_GTT", "1"),
     ("GLIMMER_RAD_TREE", "1"),
-    ("GLIMMER_RAD_TREE_NODES", "15"),
+    ("GLIMMER_RAD_CHAIN", "1"),
+    ("RADIANCE_GLIMMER_FUSE_GHQ", "1"),
+    ("RADIANCE_I4R_PREFILL_FP8", "1"),
+    ("RADIANCE_IQR_PREFILL_MALL", "0"),
+    ("RADIANCE_GLIMMER_QUEST_TOPK", "0"),
 ];
 
 const DEFAULT_MODES: &[&str] = &["coexist", "dedicated"];
@@ -88,12 +93,12 @@ pub fn all_profiles() -> Vec<ModelProfile> {
             runtime: "radiance",
             file_or_quant: "muse15-iq4r-s-v4-i8head.rad (16.61 GiB file)",
             static_vram_mib: 12_360,
-            context_window: "458K-624K INT8/i6r KV",
+            context_window: "524K-624K INT8/i6r KV",
             tok_s_range: "216-341 tok/s",
             vision: false,
             modes: DEFAULT_MODES,
             env_flags: RADIANCE_ENV_FLAGS,
-            notes: "Radiance v2.13.0 + radiance-2.13.0-glimmer-turbo.patch (12.07 GiB static VRAM, 15-node tree). Use public v2.11.0 fork when no Codeberg token is configured.",
+            notes: "Built from public git.stilldeadco.de/radiance/radiance-ro v2.13.0 (fdf733d9) + Wave 1-5 patches (12.07 GiB static VRAM, 15-node DFlash-2 tree, AQL chaining).",
         },
     ]
 }
@@ -279,7 +284,11 @@ mod tests {
         );
         assert!(p.env_flags.contains(&("RADIANCE_GLIMMER_SELECTOR_GTT", "1")));
         assert!(p.env_flags.contains(&("GLIMMER_RAD_TREE", "1")));
-        assert!(p.env_flags.contains(&("GLIMMER_RAD_TREE_NODES", "15")));
+        assert!(p.env_flags.contains(&("GLIMMER_RAD_CHAIN", "1")));
+        assert!(p.env_flags.contains(&("RADIANCE_GLIMMER_FUSE_GHQ", "1")));
+        assert!(p.env_flags.contains(&("RADIANCE_I4R_PREFILL_FP8", "1")));
+        assert!(p.env_flags.contains(&("RADIANCE_IQR_PREFILL_MALL", "0")));
+        assert!(p.env_flags.contains(&("RADIANCE_GLIMMER_QUEST_TOPK", "0")));
         assert_eq!(p.modes, &["coexist", "dedicated"]);
     }
 

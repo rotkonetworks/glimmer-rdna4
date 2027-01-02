@@ -5,13 +5,18 @@ set -euo pipefail
 # Cleanly stops any active server on port 8096 before starting the selected model.
 # Usage: ./scripts/serve-model.sh [normal|abliterated|radiance] [coexist|dedicated]
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
 MODEL="${1:-normal}"
 MODE="${2:-coexist}"
 PORT="${PORT:-8096}"
 BIND_HOST="${BIND_HOST:-127.0.0.1}"
 CACHE_DIR="${MODELS_DIR:-$HOME/.cache/exl3-rdna4/models}"
+RADIANCE_CACHE_DIR="${RADIANCE_MODELS_DIR:-$HOME/.cache/radiance/models}"
 RECIPE_DIR="${RECIPE_DIR:-$HOME/.local/share/exl3-rdna4-recipes}"
-RADIANCE_BIN="${RADIANCE_BIN:-$HOME/.local/bin/radiance}"
+RADIANCE_BIN="${RADIANCE_BIN:-$HOME/.local/bin/radiance-turbo}"
+RADIANCE_HOME="${RADIANCE_HOME:-$HOME/rotko/radiance-2.13.0-build/radiance_home}"
 
 usage() {
   echo "Usage: $0 [normal|abliterated|radiance] [coexist|dedicated]" >&2
@@ -29,7 +34,7 @@ case "$MODE" in
 esac
 
 stop_active_server() {
-  local engine cid pids listener_pids pid i
+  local engine cid listener_pids pid i
   echo "==> Stopping any active server on port ${PORT}..."
 
   # 1. Stop podman/docker containers publishing PORT
@@ -155,11 +160,25 @@ case "$MODEL" in
     ;;
 
   radiance)
+    unset HSA_OVERRIDE_GFX_VERSION
+    export RADIANCE_HOME
+    export ROCR_VISIBLE_DEVICES="${ROCR_VISIBLE_DEVICES:-0}"
     export RADIANCE_GLIMMER_SELECTOR_GTT=1
     export GLIMMER_RAD_TREE=1
-    export GLIMMER_RAD_TREE_NODES=15
+    export GLIMMER_RAD_CHAIN=1
+    export RADIANCE_GLIMMER_FUSE_GHQ=1
+    export RADIANCE_I4R_PREFILL_FP8=1
+    export RADIANCE_IQR_PREFILL_MALL=0
+    export RADIANCE_GLIMMER_QUEST_TOPK=0
 
-    RAD_FILE="${RAD_FILE:-$CACHE_DIR/Muse-Glimmer-1.5-30B-IQ4R-S-V4-DFlash2-Radiance/muse15-iq4r-s-v4-i8head.rad}"
+    RAD_REL="Muse-Glimmer-1.5-30B-IQ4R-S-V4-DFlash2-Radiance/muse15-iq4r-s-v4-i8head.rad"
+    if [[ -z "${RAD_FILE:-}" ]]; then
+      if [[ -f "$RADIANCE_CACHE_DIR/$RAD_REL" ]]; then
+        RAD_FILE="$RADIANCE_CACHE_DIR/$RAD_REL"
+      else
+        RAD_FILE="$CACHE_DIR/$RAD_REL"
+      fi
+    fi
     if [[ ! -f "$RAD_FILE" ]]; then
       echo "error: Radiance model file not found at $RAD_FILE" >&2
       echo "Run: ./scripts/download-models.sh radiance" >&2
@@ -175,16 +194,46 @@ case "$MODEL" in
       RAD_CTX="${RAD_CTX:-638976}"
       RAD_KV="${RAD_KV:-int8}"
     else
-      RAD_CTX="${RAD_CTX:-468992}"
+      RAD_CTX="${RAD_CTX:-524288}"
       RAD_KV="${RAD_KV:-i6r}"
     fi
 
-    echo "==> Launching radiance (${RAD_FILE}, mode=${MODE}, ctx=${RAD_CTX}, kv=${RAD_KV}, 15-node tree, port=${PORT})"
-    exec "$RADIANCE_BIN" serve \
-      --model "$RAD_FILE" \
-      --host "$BIND_HOST" \
-      --port "$PORT" \
-      --ctx-size "$RAD_CTX" \
-      --kv-type "$RAD_KV"
+    BASE_CFG="${RADIANCE_CONFIG:-$REPO_ROOT/configs/glimmer-radiance-wave5.yaml}"
+    if [[ "$BIND_HOST" == "127.0.0.1" && "$PORT" == "8096" && "$MODE" == "coexist" && -f "$BASE_CFG" ]]; then
+      RAD_CFG="$BASE_CFG"
+    else
+      RAD_CFG="$(mktemp /tmp/glimmer-radiance-XXXXXX.yaml)"
+      trap 'rm -f "$RAD_CFG"' EXIT
+      cat > "$RAD_CFG" <<YAML
+server:
+  host: ${BIND_HOST}
+  port: ${PORT}
+memory:
+  gpu-headroom-mib: 96
+models:
+  glimmer-1.5-30b:
+    model: ${RAD_FILE}
+    tp: 1
+    kv-cache-dtype: ${RAD_KV}
+    max-model-len: ${RAD_CTX}
+    max-num-seqs: 3
+    num-speculative-tokens: 15
+    max-num-batched-tokens: 1024
+    embedding-placement: ram
+    vision-tower-placement: disk
+    mm-max-patches: 4096
+    prefix-cache-mib: 1024
+    prefix-resume: nearest
+    reply-snapshot: on
+    reasoning-effort: low
+    temp: 1.0
+    top-p: 0.95
+    top-k: 64
+    min-p: 0.0
+YAML
+    fi
+
+    echo "==> Launching radiance (${RAD_FILE}, mode=${MODE}, ctx=${RAD_CTX}, kv=${RAD_KV}, cfg=${RAD_CFG}, port=${PORT})"
+    exec "$RADIANCE_BIN" --config "$RAD_CFG"
     ;;
 esac
